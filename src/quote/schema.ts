@@ -15,7 +15,12 @@ const text = (label: string, max: number) =>
     .max(max, `${label}は ${max} 文字以内で入力してください`);
 
 const date = (label: string) =>
-  z.iso.date({ error: `${label}は YYYY-MM-DD の形式で入力してください` });
+  z.iso.date({
+    error: (issue) =>
+      issue.input === undefined
+        ? `${label}を入力してください`
+        : `${label}は日付で入力してください（例: 2026-12-01）`,
+  });
 
 export const quoteItemSchema = z.object({
   name: text('品名', 40),

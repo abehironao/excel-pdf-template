@@ -140,6 +140,7 @@ describe('errors', () => {
 
   it('lists the missing fields of an empty template', async () => {
     expect(await errorsOf(template)).toContain('見積番号を入力してください');
+    expect(await errorsOf(template)).toContain('発行日を入力してください');
     expect(await errorsOf(template)).toContain('明細を 1 行以上入力してください');
   });
 
