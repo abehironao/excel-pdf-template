@@ -49,9 +49,10 @@ th { background: #eee; font-weight: 500; text-align: center; }
 .items .no { width: 9mm; }
 .items .qty { width: 14mm; }
 .items .unit { width: 12mm; }
-.items .price { width: 24mm; }
+.items .price { width: 22mm; }
+.items .rate { width: 13mm; }
 .items .total { width: 28mm; }
-.items td.no, .items td.unit { text-align: center; }
+.items td.no, .items td.unit, .items td.rate { text-align: center; }
 .items td.qty, .items td.price, .items td.total { text-align: right; }
 .reduced-note { font-size: 8pt; color: #555; margin-top: 1mm; }
 .summary { width: 82mm; margin-left: auto; margin-top: 3mm; }

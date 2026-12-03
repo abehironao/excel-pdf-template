@@ -72,6 +72,7 @@ export const QuoteDocument = ({ quote, issuer, fontCss }: QuoteDocumentProps) =>
               <th class="qty">数量</th>
               <th class="unit">単位</th>
               <th class="price">単価</th>
+              <th class="rate">税率</th>
               <th class="total">金額</th>
             </tr>
           </thead>
@@ -79,19 +80,20 @@ export const QuoteDocument = ({ quote, issuer, fontCss }: QuoteDocumentProps) =>
             {quote.items.map((item, i) => (
               <tr>
                 <td class="no">{i + 1}</td>
-                <td>
-                  {item.name}
-                  {item.taxRate === 8 && ' ※'}
-                </td>
+                <td>{item.name}</td>
                 <td class="qty">{formatNumber(item.quantity)}</td>
                 <td class="unit">{item.unit}</td>
                 <td class="price">{formatNumber(item.unitPrice)}</td>
+                <td class="rate">
+                  {item.taxRate}%{item.taxRate === 8 && '※'}
+                </td>
                 <td class="total">{formatNumber(totals.lineAmounts[i]!)}</td>
               </tr>
             ))}
             {Array.from({ length: emptyRows }, (_, i) => (
               <tr>
                 <td class="no">{quote.items.length + i + 1}</td>
+                <td />
                 <td />
                 <td />
                 <td />

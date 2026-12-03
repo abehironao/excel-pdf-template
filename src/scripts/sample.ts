@@ -1,8 +1,9 @@
 /**
- * Writes the sample quote to out/sample.html and out/sample.pdf.
+ * Writes the sample quote to out/sample.html, out/sample.pdf and out/sample.xlsx.
  * Open the HTML in a browser to adjust the layout, then check the PDF.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fillQuoteTemplate } from '../excel/fill-template';
 import { renderQuoteHtml } from '../html/render-html';
 import { fontFaceCss, localFontBaseUrl } from '../pdf/fonts';
 import { createPdfRenderer, pdfFontCss } from '../pdf/pdf-renderer';
@@ -25,4 +26,7 @@ try {
   await renderer.close();
 }
 
-console.log('Wrote out/sample.html and out/sample.pdf');
+const template = new Uint8Array(readFileSync('templates/quote.xlsx'));
+writeFileSync('out/sample.xlsx', await fillQuoteTemplate(template, quote));
+
+console.log('Wrote out/sample.html, out/sample.pdf and out/sample.xlsx');

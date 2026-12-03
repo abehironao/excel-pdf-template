@@ -20,7 +20,7 @@ describe('renderQuoteHtml', () => {
 
   it('marks reduced-rate (8%) items with ※ and explains the mark', async () => {
     const html = await render(sampleQuote);
-    expect(html).toContain('昼食（弁当） ※');
+    expect(html).toContain('<td class="rate">8%※</td>');
     expect(html).toContain('※ は軽減税率（8%）の対象です');
   });
 
