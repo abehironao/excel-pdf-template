@@ -10,10 +10,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "sample": "tsx src/scripts/sample.ts"
+    "sample": "tsx src/scripts/sample.ts",
+    "build:template": "tsx src/scripts/build-template.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-jp": "^5.3.1",
+    "exceljs": "^4.4.0",
     "hono": "^4.13.23",
     "playwright": "~1.65.1",
     "zod": "^4.6.7"
