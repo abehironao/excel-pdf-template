@@ -21,13 +21,18 @@ h1 {
 .meta { display: flex; justify-content: flex-end; gap: 6mm; margin-bottom: 4mm; }
 .header { display: grid; grid-template-columns: 1fr 66mm; gap: 8mm; margin-bottom: 5mm; }
 .customer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3mm;
   font-size: 13pt;
   font-weight: 700;
   border-bottom: 0.75pt solid #1a1a1a;
   padding-bottom: 1mm;
   margin-bottom: 3mm;
 }
-.customer span { font-size: 11pt; margin-left: 3mm; }
+/* The honorific stays at the right end of the line, like the Excel template */
+.customer span { font-size: 11pt; flex-shrink: 0; }
 .lead { margin-bottom: 3mm; }
 .facts { display: grid; grid-template-columns: 18mm 1fr; row-gap: 1mm; margin-bottom: 4mm; }
 .facts dt { color: #555; }
