@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "sample": "tsx src/scripts/sample.ts",
-    "build:template": "tsx src/scripts/build-template.ts"
+    "build:template": "tsx src/scripts/build-template.ts",
+    "quote": "tsx src/cli/main.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-jp": "^5.3.1",
