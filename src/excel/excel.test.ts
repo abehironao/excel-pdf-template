@@ -18,13 +18,25 @@ const load = async (file: Uint8Array) => {
   return workbook;
 };
 
-/** Changes cells like a user in Excel, then saves the file */
-const edit = async (file: Uint8Array, changes: Record<string, ExcelJS.CellValue>) => {
+type Change =
+  [name: string, value: ExcelJS.CellValue] | [name: string, row: number, value: ExcelJS.CellValue];
+
+/**
+ * Changes cells like a user in Excel, then saves the file.
+ * Cells are found by name, so the tests do not depend on the layout.
+ * For item columns, give the row (0 = the first item row).
+ */
+const edit = async (file: Uint8Array, changes: Change[]) => {
   const workbook = await load(file);
-  const sheet = workbook.getWorksheet(SHEET_NAME)!;
-  for (const [address, value] of Object.entries(changes)) sheet.getCell(address).value = value;
+  for (const change of changes) {
+    const [name, row, value] = change.length === 3 ? change : [change[0], 0, change[1]];
+    cellsByName(workbook, name)[row]!.value = value;
+  }
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 };
+const { name, quantity, unit, unitPrice, taxRate } = ITEM_COLUMN_NAMES;
+const clearRow = (row: number): Change[] =>
+  [name, quantity, unit, unitPrice, taxRate].map((column) => [column, row, null]);
 
 const errorsOf = async (file: Uint8Array) => {
   const result = await readQuoteWorkbook(file);
@@ -63,6 +75,14 @@ describe('template', () => {
     for (const cell of formulas) expect(cell.protection?.locked, cell.address).not.toBe(false);
   });
 
+  it('puts each name on the top-left cell of a merged cell', () => {
+    // A name on another cell of a merged area points to a cell that the user cannot select
+    const names = [CELL_NAMES, ITEM_COLUMN_NAMES, FORMULA_NAMES].flatMap(Object.values);
+    for (const cell of names.flatMap((name) => cellsByName(workbook, name))) {
+      expect(cell.isMerged ? cell.master.address : cell.address, cell.address).toBe(cell.address);
+    }
+  });
+
   it('prints on one A4 page', () => {
     const { pageSetup } = workbook.getWorksheet(SHEET_NAME)!;
     expect(pageSetup).toMatchObject({
@@ -83,20 +103,20 @@ describe('fill and read', () => {
   it('saves the calculated amounts with the formulas', async () => {
     const workbook = await load(await fillQuoteTemplate(template, quote));
     const [total] = cellsByName(workbook, FORMULA_NAMES.total);
-    expect(total!.formula).toBe('F31+F32+F33');
+    expect(total!.formula).toBe('G32+G33+G34');
     expect(total!.result).toBe(319296);
   });
 
   it('reads values that the user changed in Excel', async () => {
-    const file = await edit(await fillQuoteTemplate(template, quote), {
+    const file = await edit(await fillQuoteTemplate(template, quote), [
       // Change the unit price of row 1, and add row 6
-      E14: 100000,
-      B19: 'ポスター印刷',
-      C19: 2,
-      D19: '枚',
-      E19: 3000,
-      F19: 10,
-    });
+      [unitPrice, 0, 100000],
+      [name, 5, 'ポスター印刷'],
+      [quantity, 5, 2],
+      [unit, 5, '枚'],
+      [unitPrice, 5, 3000],
+      [taxRate, 5, 10],
+    ]);
     const result = await readQuoteWorkbook(file);
     expect(result.success && result.quote.items.map((item) => item.unitPrice)).toEqual([
       100000, 45000, 25000, 980, 150, 3000,
@@ -104,23 +124,17 @@ describe('fill and read', () => {
   });
 
   it('accepts numbers and dates typed as text', async () => {
-    const file = await edit(await fillQuoteTemplate(template, quote), {
-      E14: '１２０,０００',
-      G3: '2026/12/1',
-    });
+    const file = await edit(await fillQuoteTemplate(template, quote), [
+      [unitPrice, 0, '１２０,０００'],
+      [CELL_NAMES.issueDate, '2026/12/1'],
+    ]);
     const result = await readQuoteWorkbook(file);
     expect(result.success && result.quote.items[0]!.unitPrice).toBe(120000);
     expect(result.success && result.quote.issueDate).toBe('2026-12-01');
   });
 
   it('skips empty rows between items', async () => {
-    const file = await edit(await fillQuoteTemplate(template, quote), {
-      B15: null,
-      C15: null,
-      D15: null,
-      E15: null,
-      F15: null,
-    });
+    const file = await edit(await fillQuoteTemplate(template, quote), clearRow(1));
     const result = await readQuoteWorkbook(file);
     expect(result.success && result.quote.items).toHaveLength(4);
   });
@@ -128,10 +142,10 @@ describe('fill and read', () => {
 
 describe('errors', () => {
   it('says which item row has the problem', async () => {
-    const file = await edit(await fillQuoteTemplate(template, quote), {
-      E16: 'お問い合わせ',
-      F17: 5,
-    });
+    const file = await edit(await fillQuoteTemplate(template, quote), [
+      [unitPrice, 2, 'お問い合わせ'],
+      [taxRate, 3, 5],
+    ]);
     expect(await errorsOf(file)).toEqual([
       '明細 3 行目: 単価は数値で入力してください',
       '明細 4 行目: 税率は 10 か 8 を入力してください',
