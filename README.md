@@ -39,6 +39,7 @@ flowchart LR
 - **どこが悪いか分かるエラー**
   - 例: `明細 3 行目: 単価は数値で入力してください`
   - 「１２０,０００」「2026/12/1」のように文字で入力された数字や日付も読めます
+  - 有効期限は日付のほか、「今月末まで」のような文字でも入力できます
 - **フォントを埋め込んだ PDF**
   - Noto Sans JP を PDF に埋め込むので、どの環境でも同じ見た目になります。サーバーに日本語フォントを入れる必要はありません
 
@@ -83,11 +84,41 @@ $ pnpm quote convert templates/quote.xlsx
   ...
 ```
 
+### Web API
+
+`pnpm start` でサーバーが起動します（http://localhost:3000 、ポートは `PORT` で変更できます）。
+ブラウザで開くと、.xlsx をアップロードして PDF を受け取る画面が出ます。
+
+<img src="docs/images/upload.png" alt="アップロード画面（エラーの表示例）" width="500">
+
+| メソッド | パス               | 入力                          | 出力                     |
+| -------- | ------------------ | ----------------------------- | ------------------------ |
+| POST     | `/api/quotes/xlsx` | JSON（見積データ）            | .xlsx（generate と同じ） |
+| POST     | `/api/quotes/pdf`  | JSON（見積データ）            | .pdf（generate と同じ）  |
+| POST     | `/api/conversions` | multipart/form-data の `file` | .pdf（convert と同じ）   |
+| GET      | `/api/template`    | なし                          | 空のテンプレート .xlsx   |
+| GET      | `/health`          | なし                          | `{ "status": "ok" }`     |
+
+```bash
+# データから .xlsx を作る
+curl -OJ -X POST -H 'Content-Type: application/json' \
+  --data @examples/quote.json http://localhost:3000/api/quotes/xlsx
+
+# .xlsx から .pdf を作る
+curl -OJ -F file=@Q-2026-0001.xlsx http://localhost:3000/api/conversions
+```
+
+- ファイル名は見積番号になります（例: `Q-2026-0001.pdf`）
+- 入力に問題があるときは 400 で、CLI と同じエラーを返します: `{ "errors": ["明細 3 行目: 単価は数値で入力してください"] }`
+- 送信できるデータは 1 MB までです（超えると 413）
+- Chromium はサーバーの起動時に 1 回だけ立ち上げ、すべてのリクエストで使い回します
+
 ### コマンド
 
 | コマンド              | 内容                                                             |
 | --------------------- | ---------------------------------------------------------------- |
 | `pnpm quote`          | CLI（`generate` / `convert`）                                    |
+| `pnpm start`          | Web API とアップロード画面のサーバー                             |
 | `pnpm build:template` | テンプレート（`templates/quote.xlsx`）をコードから作り直す       |
 | `pnpm sample`         | サンプルの HTML / PDF / .xlsx を `out/` に作る（見た目の調整用） |
 | `pnpm test`           | テスト（Vitest）。PDF のページ数、文字、フォントの埋め込みも確認 |
@@ -103,14 +134,16 @@ src/
 ├── html/     PDF 用の HTML テンプレート（Hono JSX）
 ├── pdf/      Playwright で HTML → PDF、フォントの読み込み
 ├── cli/      generate / convert コマンド
-└── scripts/  テンプレートとサンプルを作るスクリプト
+├── api/      Web API（Hono）とアップロード画面
+├── scripts/  テンプレートとサンプルを作るスクリプト
+└── quote-files.ts  .xlsx / .pdf を作る処理（CLI と API で共通）
 templates/quote.xlsx   Excel テンプレート
 examples/quote.json    generate の入力例
 ```
 
 ## 技術スタック
 
-TypeScript / Zod 4 / ExcelJS / Hono JSX / Playwright（Chromium）/ Vitest / ESLint / Prettier
+TypeScript / Zod 4 / ExcelJS / Hono（API、JSX）/ Playwright（Chromium）/ Vitest / ESLint / Prettier
 
 ## ライセンス
 

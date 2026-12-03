@@ -12,10 +12,12 @@
     "typecheck": "tsc --noEmit",
     "sample": "tsx src/scripts/sample.ts",
     "build:template": "tsx src/scripts/build-template.ts",
-    "quote": "tsx src/cli/main.ts"
+    "quote": "tsx src/cli/main.ts",
+    "start": "tsx src/api/server.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-jp": "^5.3.1",
+    "@hono/node-server": "^2.1.11",
     "exceljs": "^4.4.0",
     "hono": "^4.13.23",
     "playwright": "~1.65.1",

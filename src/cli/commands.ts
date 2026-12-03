@@ -1,12 +1,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { readQuoteWorkbook } from '../excel/read-quote';
-import { fillQuoteTemplate } from '../excel/fill-template';
-import { renderQuoteHtml } from '../html/render-html';
-import { createPdfRenderer, pdfFontCss } from '../pdf/pdf-renderer';
-import { quoteSchema, type Quote } from '../quote/schema';
-
-export const TEMPLATE_PATH = 'templates/quote.xlsx';
+import { createPdfRenderer } from '../pdf/pdf-renderer';
+import type { Quote } from '../quote/schema';
+import { makePdf, makeXlsx, parseQuote } from '../quote-files';
 
 export type CommandResult =
   { success: true; files: string[] } | { success: false; errors: string[] };
@@ -14,8 +11,7 @@ export type CommandResult =
 const writePdf = async (quote: Quote, path: string) => {
   const renderer = await createPdfRenderer();
   try {
-    const html = await renderQuoteHtml(quote, { fontCss: pdfFontCss() });
-    writeFileSync(path, await renderer.render(html));
+    writeFileSync(path, await makePdf(renderer, quote));
   } finally {
     await renderer.close();
   }
@@ -29,22 +25,14 @@ export const generate = async (jsonPath: string, outDir: string): Promise<Comman
   } catch {
     return { success: false, errors: [`JSON ファイルを読み込めませんでした: ${jsonPath}`] };
   }
-  const result = quoteSchema.safeParse(data);
-  if (!result.success) {
-    return {
-      success: false,
-      errors: result.error.issues.map((issue) =>
-        issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
-      ),
-    };
-  }
+  const result = parseQuote(data);
+  if (!result.success) return result;
 
-  const quote = result.data;
+  const quote = result.quote;
   mkdirSync(outDir, { recursive: true });
   const xlsxPath = join(outDir, `${quote.quoteNo}.xlsx`);
   const pdfPath = join(outDir, `${quote.quoteNo}.pdf`);
-  const template = new Uint8Array(readFileSync(TEMPLATE_PATH));
-  writeFileSync(xlsxPath, await fillQuoteTemplate(template, quote));
+  writeFileSync(xlsxPath, await makeXlsx(quote));
   await writePdf(quote, pdfPath);
   return { success: true, files: [xlsxPath, pdfPath] };
 };
