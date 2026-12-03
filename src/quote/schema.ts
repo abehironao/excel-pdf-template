@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isIsoDate } from './format';
 
 /** The Excel template has this many item rows, so a quote can have up to this many items. */
 export const MAX_ITEMS = 15;
@@ -42,12 +43,14 @@ export const quoteItemSchema = z.object({
 
 export const quoteSchema = z
   .object({
-    /** e.g. Q-2026-0001 */
-    quoteNo: z
-      .string({ error: '見積番号を入力してください' })
-      .regex(/^Q-\d{4}-\d{4}$/, '見積番号は Q-2026-0001 の形式で入力してください'),
+    /** e.g. Q-2026-0001. It is also the file name, so only letters, numbers, "-" and "_". */
+    quoteNo: text('見積番号', 20).regex(
+      /^[A-Za-z0-9_-]+$/,
+      '見積番号は英数字と「-」「_」で入力してください',
+    ),
     issueDate: date('発行日'),
-    validUntil: date('有効期限'),
+    /** A date ("2026-12-31") or text ("今月末まで", "発行日から 30 日") */
+    validUntil: text('有効期限', 20),
     customer: z.object({
       name: text('宛先', 40),
       honorific: z.enum(['御中', '様'], { error: '敬称は「御中」か「様」を入力してください' }),
@@ -59,7 +62,7 @@ export const quoteSchema = z
       .max(MAX_ITEMS, `明細は ${MAX_ITEMS} 行までです`),
     notes: z.string().trim().max(200, '備考は 200 文字以内で入力してください').default(''),
   })
-  .refine((quote) => quote.validUntil >= quote.issueDate, {
+  .refine((quote) => !isIsoDate(quote.validUntil) || quote.validUntil >= quote.issueDate, {
     path: ['validUntil'],
     message: '有効期限は発行日より後の日付にしてください',
   });

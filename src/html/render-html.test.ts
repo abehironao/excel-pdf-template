@@ -30,6 +30,13 @@ describe('renderQuoteHtml', () => {
     expect(html).not.toContain('軽減税率');
   });
 
+  it('shows a valid-until date as a Japanese date, and text as it is', async () => {
+    expect(await render(sampleQuote)).toContain('<dd>2026年12月31日</dd>');
+    expect(await render({ ...sampleQuote, validUntil: '今月末まで' })).toContain(
+      '<dd>今月末まで</dd>',
+    );
+  });
+
   it('escapes the text, so a name cannot break the HTML', async () => {
     const html = await render({
       ...sampleQuote,

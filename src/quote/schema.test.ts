@@ -13,8 +13,8 @@ describe('quoteSchema', () => {
   });
 
   it('shows Japanese messages for the person who edits the Excel file', () => {
-    expect(messages({ ...sampleQuote, quoteNo: '0001', subject: '' })).toEqual([
-      '見積番号は Q-2026-0001 の形式で入力してください',
+    expect(messages({ ...sampleQuote, quoteNo: '見積1', subject: '' })).toEqual([
+      '見積番号は英数字と「-」「_」で入力してください',
       '件名を入力してください',
     ]);
   });
@@ -30,6 +30,16 @@ describe('quoteSchema', () => {
     expect(messages({ ...sampleQuote, items: items(MAX_ITEMS + 1) })).toEqual([
       `明細は ${MAX_ITEMS} 行までです`,
     ]);
+  });
+
+  it('accepts any quote number of letters, numbers, "-" and "_"', () => {
+    for (const quoteNo of ['123', 'Q-2026-0001', 'est_01']) {
+      expect(messages({ ...sampleQuote, quoteNo }), quoteNo).toEqual([]);
+    }
+  });
+
+  it('accepts text as the valid-until date', () => {
+    expect(messages({ ...sampleQuote, validUntil: '今月末まで' })).toEqual([]);
   });
 
   it('rejects a valid-until date before the issue date', () => {

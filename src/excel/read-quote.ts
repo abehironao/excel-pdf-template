@@ -35,11 +35,20 @@ const asNumber = (value: ExcelJS.CellValue) => {
   return /^-?\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : v;
 };
 
+/** Day 0 of Excel dates (Excel counts days from here, so 46357 is 2026-12-01) */
+const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
+const DAY = 24 * 60 * 60 * 1000;
+
 /** A date cell, or text such as "2026/12/1" -> "2026-12-01" */
 const asDate = (value: ExcelJS.CellValue) => {
   const v = plain(value);
   // Excel dates have no time zone. ExcelJS reads them as UTC.
   if (v instanceof Date) return v.toISOString().slice(0, 10);
+  // ExcelJS reads a date as a number when it does not know the date format of the cell.
+  // This happens when Excel changes the format, e.g. after the user types a date in Japanese Excel.
+  if (typeof v === 'number' && v >= 1 && v < 2958466) {
+    return new Date(EXCEL_EPOCH + Math.floor(v) * DAY).toISOString().slice(0, 10);
+  }
   const match =
     typeof v === 'string' && v.normalize('NFKC').match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (!match) return v;

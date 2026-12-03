@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { calculateQuote } from '../quote/calculate';
-import { formatYen } from '../quote/format';
+import { formatYen, isIsoDate } from '../quote/format';
 import type { Quote } from '../quote/schema';
 import { CELL_NAMES, FORMULA_NAMES, ITEM_COLUMN_NAMES } from './names';
 import { cellsByName } from './workbook-cells';
@@ -21,7 +21,10 @@ export const fillQuoteTemplate = async (template: Uint8Array, quote: Quote) => {
 
   set(CELL_NAMES.quoteNo, quote.quoteNo);
   set(CELL_NAMES.issueDate, excelDate(quote.issueDate));
-  set(CELL_NAMES.validUntil, excelDate(quote.validUntil));
+  set(
+    CELL_NAMES.validUntil,
+    isIsoDate(quote.validUntil) ? excelDate(quote.validUntil) : quote.validUntil,
+  );
   set(CELL_NAMES.customerName, quote.customer.name);
   set(CELL_NAMES.customerHonorific, quote.customer.honorific);
   set(CELL_NAMES.subject, quote.subject);

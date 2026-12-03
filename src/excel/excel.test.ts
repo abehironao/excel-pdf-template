@@ -133,6 +133,28 @@ describe('fill and read', () => {
     expect(result.success && result.quote.issueDate).toBe('2026-12-01');
   });
 
+  it('reads a date that has a date format ExcelJS does not know', async () => {
+    // Japanese Excel can save a date with its own format. ExcelJS then reads the date as a number.
+    const workbook = await load(await fillQuoteTemplate(template, quote));
+    const [cell] = cellsByName(workbook, CELL_NAMES.issueDate);
+    cell!.numFmt = 'General';
+    cell!.value = 46357;
+    const result = await readQuoteWorkbook(new Uint8Array(await workbook.xlsx.writeBuffer()));
+    expect(result.success && result.quote.issueDate).toBe('2026-12-01');
+  });
+
+  it('reads a quote number typed as a number, and a valid-until date typed as text', async () => {
+    const file = await edit(await fillQuoteTemplate(template, quote), [
+      [CELL_NAMES.quoteNo, 123],
+      [CELL_NAMES.validUntil, '今月末まで'],
+    ]);
+    const result = await readQuoteWorkbook(file);
+    expect(result.success && result.quote).toMatchObject({
+      quoteNo: '123',
+      validUntil: '今月末まで',
+    });
+  });
+
   it('skips empty rows between items', async () => {
     const file = await edit(await fillQuoteTemplate(template, quote), clearRow(1));
     const result = await readQuoteWorkbook(file);
