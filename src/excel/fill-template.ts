@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { calculateQuote } from '../quote/calculate';
+import { formatYen } from '../quote/format';
 import type { Quote } from '../quote/schema';
 import { CELL_NAMES, FORMULA_NAMES, ITEM_COLUMN_NAMES } from './names';
 import { cellsByName } from './workbook-cells';
@@ -35,15 +36,16 @@ export const fillQuoteTemplate = async (template: Uint8Array, quote: Quote) => {
   // Keep the formulas, but also save our results (see FORMULA_NAMES)
   const totals = calculateQuote(quote);
   const rate = (value: 10 | 8) => totals.byRate.find((summary) => summary.rate === value);
-  const setResult = (name: string, result: number | undefined, index = 0) => {
+  const setResult = (name: string, result: number | string, index = 0) => {
     const target = cellsByName(workbook, name)[index];
-    if (target?.formula) target.value = { formula: target.formula, result: result ?? '' };
+    if (target?.formula) target.value = { formula: target.formula, result };
   };
+  const taxableLabel = (value: 10 | 8) => `${value}% 対象 ${formatYen(rate(value)?.subtotal ?? 0)}`;
   totals.lineAmounts.forEach((amount, i) => setResult(FORMULA_NAMES.itemAmount, amount, i));
   setResult(FORMULA_NAMES.subtotal, totals.subtotal);
-  setResult(FORMULA_NAMES.taxable10, rate(10)?.subtotal ?? 0);
+  setResult(FORMULA_NAMES.taxable10, taxableLabel(10));
   setResult(FORMULA_NAMES.tax10, rate(10)?.tax ?? 0);
-  setResult(FORMULA_NAMES.taxable8, rate(8)?.subtotal ?? 0);
+  setResult(FORMULA_NAMES.taxable8, taxableLabel(8));
   setResult(FORMULA_NAMES.tax8, rate(8)?.tax ?? 0);
   setResult(FORMULA_NAMES.total, totals.total);
   setResult(FORMULA_NAMES.amountDue, totals.total);

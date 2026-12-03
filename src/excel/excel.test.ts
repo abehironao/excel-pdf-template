@@ -83,7 +83,7 @@ describe('fill and read', () => {
   it('saves the calculated amounts with the formulas', async () => {
     const workbook = await load(await fillQuoteTemplate(template, quote));
     const [total] = cellsByName(workbook, FORMULA_NAMES.total);
-    expect(total!.formula).toBe('G30+G31+G32');
+    expect(total!.formula).toBe('F31+F32+F33');
     expect(total!.result).toBe(319296);
   });
 
@@ -106,7 +106,7 @@ describe('fill and read', () => {
   it('accepts numbers and dates typed as text', async () => {
     const file = await edit(await fillQuoteTemplate(template, quote), {
       E14: '１２０,０００',
-      G4: '2026/12/1',
+      G3: '2026/12/1',
     });
     const result = await readQuoteWorkbook(file);
     expect(result.success && result.quote.items[0]!.unitPrice).toBe(120000);
